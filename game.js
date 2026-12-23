@@ -35,6 +35,7 @@
   let solenoids = [];
   let particles = [];
   let shockwaves = [];
+  let energyArcs = [];
   let seqTimers = [];
   let pulsesFired = 0;
   let movesLeft = 0;
@@ -74,6 +75,7 @@
     beatDir = 1;
     particles = [];
     shockwaves = [];
+    energyArcs = [];
     unlockModal.classList.add('hidden');
     failModal.classList.add('hidden');
     setRhythmBadge('READY', '');
@@ -291,6 +293,9 @@
       s.recoil = 1;
       spawnShockwave(s.x, 425, onBeat ? '#fbbf24' : s.color);
       spawnSparks(s.x, 425, onBeat ? '#fbbf24' : s.color, onBeat ? 14 : 6);
+      // Dispatch electrical pulse to adjacent solenoid nodes in the array
+      if (index > 0) spawnEnergyArc(index, index - 1, s.color);
+      if (index < solenoids.length - 1) spawnEnergyArc(index, index + 1, s.color);
     }
 
     renderSequenceTrack();
@@ -330,6 +335,20 @@
         pulseSolenoid(idx);
       }, s.delayMs);
       seqTimers.push(t);
+    });
+  }
+
+  function spawnEnergyArc(fromIdx, toIdx, color) {
+    const a = solenoids[fromIdx];
+    const b = solenoids[toIdx];
+    if (!a || !b) return;
+    energyArcs.push({
+      x1: a.x,
+      x2: b.x,
+      y: 425,
+      progress: 0,
+      speed: 2.8,
+      color
     });
   }
 
@@ -497,6 +516,15 @@
       sw.radius = 14 + (sw.maxRadius - 14) * (1 - sw.life / sw.maxLife);
       if (sw.life <= 0) {
         shockwaves.splice(i, 1);
+      }
+    }
+
+    // Update traveling electrical pulses between solenoid nodes
+    for (let i = energyArcs.length - 1; i >= 0; i--) {
+      const arc = energyArcs[i];
+      arc.progress += arc.speed * dt;
+      if (arc.progress >= 1) {
+        energyArcs.splice(i, 1);
       }
     }
 
@@ -900,6 +928,50 @@
     ctx.beginPath();
     ctx.arc(cursorX, barY + barH / 2, 7, 0, Math.PI * 2);
     ctx.fill();
+
+    // Quartz Solenoid Array Conduits (connecting adjacent nodes)
+    if (solenoids.length > 1) {
+      ctx.save();
+      for (let i = 0; i < solenoids.length - 1; i++) {
+        const a = solenoids[i];
+        const b = solenoids[i + 1];
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.26)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(a.x + 36, 425);
+        ctx.lineTo(b.x - 36, 425);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(a.x + 36, 425);
+        ctx.lineTo(b.x - 36, 425);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Animated electrical pulses traveling along solenoid array conduits
+    energyArcs.forEach((arc) => {
+      const px = arc.x1 + (arc.x2 - arc.x1) * arc.progress;
+      ctx.save();
+      ctx.shadowColor = arc.color;
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const tailX = arc.x1 + (arc.x2 - arc.x1) * Math.max(0, arc.progress - 0.18);
+      ctx.moveTo(tailX, arc.y);
+      ctx.lineTo(px, arc.y);
+      ctx.stroke();
+
+      ctx.fillStyle = arc.color;
+      ctx.beginPath();
+      ctx.arc(px, arc.y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
 
     // Activation shockwave rings
     shockwaves.forEach((sw) => {
