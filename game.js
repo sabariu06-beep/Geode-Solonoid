@@ -1089,6 +1089,69 @@
     vig.addColorStop(1, 'rgba(4, 3, 10, 0.55)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Futuristic translucent top HUD bar inside canvas
+    ctx.save();
+    ctx.fillStyle = 'rgba(11, 15, 28, 0.78)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(110, 10, 680, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const alignedCount = solenoids.filter((s) => s.aligned || s.latched).length;
+    const energyRatio = lvl.energyBudget > 0 ? Math.max(0, energyLeft / lvl.energyBudget) : 0;
+
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textBaseline = 'middle';
+
+    // Moves
+    ctx.textAlign = 'left';
+    ctx.fillStyle = movesLeft <= 2 && !unlocked ? '#f87171' : '#e6edf7';
+    ctx.fillText(`MOVES: ${Math.max(0, movesLeft)}/${lvl.moveBudget}`, 128, 27);
+
+    // Energy + mini bar
+    ctx.fillStyle = energyLeft <= 2 && !unlocked ? '#f87171' : '#38bdf8';
+    ctx.fillText(`ENERGY: ${Math.max(0, energyLeft)}`, 242, 27);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath();
+    ctx.roundRect(318, 22, 64, 10, 4);
+    ctx.fill();
+    ctx.fillStyle = energyLeft <= 2 && !unlocked ? '#f87171' : '#38bdf8';
+    ctx.beginPath();
+    ctx.roundRect(318, 22, Math.max(0, 64 * energyRatio), 10, 4);
+    ctx.fill();
+
+    // Active Solenoid Node
+    ctx.fillStyle = '#c084fc';
+    ctx.fillText(`NODE: ${activeNode === 0 ? 'A (S1)' : 'B (S2)'}`, 408, 27);
+
+    // Lock Progress
+    ctx.fillStyle = unlocked ? '#34d399' : '#fbbf24';
+    ctx.fillText(`LOCK: ${alignedCount}/${solenoids.length}`, 516, 27);
+
+    // Crystal Hazard Warning Pill
+    const hzText =
+      lvl.hazardFree
+        ? 'HAZARD: OFF'
+        : shardState === 'active'
+          ? `SHARD S${shardNodeIdx + 1}!`
+          : shardState === 'warn'
+            ? `WARN S${shardNodeIdx + 1}`
+            : 'SHARD: CLEAR';
+    const hzColor =
+      lvl.hazardFree
+        ? '#64748b'
+        : shardState === 'active'
+          ? '#f43f5e'
+          : shardState === 'warn'
+            ? '#fbbf24'
+            : '#34d399';
+    ctx.fillStyle = hzColor;
+    ctx.textAlign = 'right';
+    ctx.fillText(hzText, 774, 27);
+    ctx.restore();
   }
 
   function loop(now) {
