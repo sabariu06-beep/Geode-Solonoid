@@ -11,8 +11,10 @@
   const teleAlignedEl = document.getElementById('tele-aligned');
   const teleMovesEl = document.getElementById('tele-moves');
   const teleEnergyEl = document.getElementById('tele-energy');
+  const teleScoreEl = document.getElementById('tele-score');
   const teleSeqStepEl = document.getElementById('tele-seq-step');
   const sequenceTrackEl = document.getElementById('sequence-track');
+  const btnShuffleSeq = document.getElementById('btn-shuffle-seq');
   const bpmLabelEl = document.getElementById('bpm-label');
   const rhythmBadgeEl = document.getElementById('rhythm-badge');
   const btnFireSeq = document.getElementById('btn-fire-seq');
@@ -38,6 +40,7 @@
   let energyArcs = [];
   let seqTimers = [];
   let pulsesFired = 0;
+  let score = 0;
   let movesLeft = 0;
   let energyLeft = 0;
   let sequenceIndex = 0;
@@ -217,6 +220,7 @@
     teleMovesEl.classList.toggle('low', movesLeft <= 2 && !unlocked);
     teleEnergyEl.textContent = `${Math.max(0, energyLeft)} / ${lvl.energyBudget}`;
     teleEnergyEl.classList.toggle('low', energyLeft <= 2 && !unlocked);
+    if (teleScoreEl) teleScoreEl.textContent = String(score);
     const stepDisplay = Math.min(sequenceIndex + 1, lvl.sequence.length);
     teleSeqStepEl.textContent = unlocked
       ? `${lvl.sequence.length} / ${lvl.sequence.length}`
@@ -280,8 +284,9 @@
       setRhythmBadge('WRONG SEQ (-1E)', 'bad');
       spawnSparks(s.x, 425, '#f87171', 12);
     } else {
-      // Exact sequence match: refund spent moves
+      // Exact sequence match: refund spent moves & award resonance score
       movesLeft = Math.min(lvl.moveBudget, movesLeft + moveCost);
+      score += onBeat ? 150 : 75;
       sequenceIndex = Math.min(lvl.sequence.length, sequenceIndex + 1);
       s.pulseRemaining = s.pulseDuration / 1000;
       s.pulsePower = onBeat ? 1.0 : 0.72;
@@ -1130,9 +1135,26 @@
     }
   });
 
+  function shuffleSequence() {
+    const lvl = window.LEVELS[currentLevelIdx];
+    if (!lvl || lvl.solenoids.length < 2) {
+      loadLevel(currentLevelIdx);
+      return;
+    }
+    const ids = lvl.solenoids.map((s) => s.id);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    lvl.sequence = ids;
+    loadLevel(currentLevelIdx);
+    setRhythmBadge('NEW PATTERN', 'good');
+  }
+
   btnNodeA.addEventListener('click', () => setActiveNode(0));
   btnNodeB.addEventListener('click', () => setActiveNode(1));
   btnPulseNode.addEventListener('click', pulseActiveNode);
+  if (btnShuffleSeq) btnShuffleSeq.addEventListener('click', shuffleSequence);
 
   btnFireSeq.addEventListener('click', fireSequence);
   btnReset.addEventListener('click', () => loadLevel(currentLevelIdx));
