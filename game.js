@@ -862,20 +862,48 @@
       ctx.textAlign = 'center';
       ctx.fillText(isNextTarget ? `▸ ${s.label} [${idx + 1}]` : `${s.label} [${idx + 1}]`, s.x, 480);
 
-      // Dangerous Resonant Crystal Shard overlay
+      // Dangerous Resonant Crystal Shard overlay (animated + pulsing warning + energy waves)
       if (!unlocked && shardState !== 'idle' && idx === shardNodeIdx) {
         const isActive = shardState === 'active';
+        const t = performance.now() / 1000;
+        const pulse = 0.5 + 0.5 * Math.sin(t * (isActive ? 14 : 8));
+        const bob = Math.sin(t * 5) * 3;
+        const sy = 368 + bob;
+
         ctx.save();
-        ctx.strokeStyle = isActive ? '#f43f5e' : '#fbbf24';
-        ctx.fillStyle = isActive ? 'rgba(244, 63, 94, 0.35)' : 'rgba(251, 191, 36, 0.18)';
-        ctx.lineWidth = isActive ? 2.5 : 1.5;
+        // Expanding dangerous energy waves when active
         if (isActive) {
-          ctx.shadowColor = '#f43f5e';
-          ctx.shadowBlur = 16;
+          for (let w = 0; w < 2; w++) {
+            const wavePhase = (t * 1.8 + w * 0.5) % 1;
+            ctx.strokeStyle = '#f43f5e';
+            ctx.globalAlpha = (1 - wavePhase) * 0.55;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(s.x, sy, 18 + wavePhase * 34, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          // Occasional sparkling hazard particle
+          if (Math.random() < 0.25) {
+            spawnSparks(s.x + (Math.random() - 0.5) * 18, sy + (Math.random() - 0.5) * 18, '#fb7185', 1);
+          }
         }
-        const sy = 368;
+
+        // Pulsing red warning halo
+        ctx.globalAlpha = isActive ? 0.25 + pulse * 0.3 : 0.14 + pulse * 0.18;
+        ctx.fillStyle = isActive ? '#f43f5e' : '#ef4444';
         ctx.beginPath();
-        ctx.moveTo(s.x, sy - 22);
+        ctx.arc(s.x, sy, 26 + pulse * 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crystal shard body
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = isActive ? '#f43f5e' : '#fbbf24';
+        ctx.fillStyle = isActive ? `rgba(244, 63, 94, ${0.42 + pulse * 0.28})` : 'rgba(251, 191, 36, 0.22)';
+        ctx.lineWidth = isActive ? 2.5 : 1.8;
+        ctx.shadowColor = isActive ? '#f43f5e' : '#ef4444';
+        ctx.shadowBlur = isActive ? 16 + pulse * 10 : 8 + pulse * 6;
+        ctx.beginPath();
+        ctx.moveTo(s.x, sy - 24);
         ctx.lineTo(s.x + 16, sy);
         ctx.lineTo(s.x, sy + 18);
         ctx.lineTo(s.x - 16, sy);
@@ -883,10 +911,21 @@
         ctx.fill();
         ctx.stroke();
 
+        // Inner bright core highlight
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = isActive ? 'rgba(255, 241, 242, 0.65)' : 'rgba(254, 243, 199, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(s.x, sy - 16);
+        ctx.lineTo(s.x + 6, sy - 2);
+        ctx.lineTo(s.x, sy + 6);
+        ctx.lineTo(s.x - 6, sy - 2);
+        ctx.closePath();
+        ctx.fill();
+
         ctx.fillStyle = isActive ? '#fecdd3' : '#fde68a';
         ctx.font = 'bold 10px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(isActive ? 'SHARD!' : 'WARN', s.x, sy - 28);
+        ctx.fillText(isActive ? 'SHARD!' : 'WARN', s.x, sy - 30);
         ctx.restore();
       }
     });
