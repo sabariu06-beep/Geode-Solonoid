@@ -6,6 +6,53 @@
 
 window.LEVELS = [
   {
+    id: 0,
+    name: 'Intro: Dual-Node Basics',
+    description:
+      'Hazard-free introductory chamber with two solenoid nodes. Switch with Tab/Q/E or click S1 then S2 to complete the simple pin-lock sequence with a generous move budget.',
+    shearY: 185,
+    tolerance: 22,
+    bpm: 72,
+    moveBudget: 12,
+    energyBudget: 12,
+    hazardFree: true,
+    sequence: [1, 2],
+    solenoids: [
+      {
+        id: 1,
+        label: 'S1',
+        color: '#38bdf8',
+        pitch: 440.0,
+        x: 340,
+        pulseDuration: 320,
+        pulseForce: 1400,
+        springK: 8.5,
+        damping: 3.8,
+        restY: 315,
+        pinHeight: 68,
+        latchable: true,
+        requiresPin: null,
+        defaultDelay: 0
+      },
+      {
+        id: 2,
+        label: 'S2',
+        color: '#a855f7',
+        pitch: 587.33,
+        x: 560,
+        pulseDuration: 280,
+        pulseForce: 1550,
+        springK: 11.0,
+        damping: 4.2,
+        restY: 315,
+        pinHeight: 68,
+        latchable: true,
+        requiresPin: null,
+        defaultDelay: 280
+      }
+    ]
+  },
+  {
     id: 1,
     name: 'I. Single-Pin Resonance',
     description:

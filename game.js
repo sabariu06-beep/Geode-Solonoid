@@ -389,18 +389,22 @@
         window.soundEngine.playBeatTick();
       }
 
-      // Periodic dangerous resonant crystal shard cycle
-      shardTimer += dt;
-      if (shardState === 'idle' && shardTimer >= 1.8) {
-        shardState = 'warn';
-        shardTimer = 0;
-        shardNodeIdx = (shardNodeIdx + 1) % solenoids.length;
-      } else if (shardState === 'warn' && shardTimer >= 1.1) {
-        shardState = 'active';
-        shardTimer = 0;
-      } else if (shardState === 'active' && shardTimer >= 1.5) {
+      // Periodic dangerous resonant crystal shard cycle (disabled on hazard-free intro level)
+      if (!lvl.hazardFree) {
+        shardTimer += dt;
+        if (shardState === 'idle' && shardTimer >= 1.8) {
+          shardState = 'warn';
+          shardTimer = 0;
+          shardNodeIdx = (shardNodeIdx + 1) % solenoids.length;
+        } else if (shardState === 'warn' && shardTimer >= 1.1) {
+          shardState = 'active';
+          shardTimer = 0;
+        } else if (shardState === 'active' && shardTimer >= 1.5) {
+          shardState = 'idle';
+          shardTimer = 0;
+        }
+      } else {
         shardState = 'idle';
-        shardTimer = 0;
       }
     }
 
