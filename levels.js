@@ -267,5 +267,84 @@ window.LEVELS = [
         defaultDelay: 600
       }
     ]
+  },
+  {
+    id: 5,
+    name: 'V. Geode Nexus Chamber',
+    description:
+      'Advanced four-node interconnected solenoid array with active resonant crystal shards. Execute the exact non-linear sequence (S3 → S1 → S4 → S2) under a strict move and energy budget.',
+    shearY: 176,
+    tolerance: 13,
+    bpm: 112,
+    moveBudget: 6,
+    energyBudget: 6,
+    hazardFree: false,
+    sequence: [3, 1, 4, 2],
+    solenoids: [
+      {
+        id: 1,
+        label: 'S1',
+        color: '#38bdf8',
+        pitch: 392.0,
+        x: 205,
+        pulseDuration: 290,
+        pulseForce: 1480,
+        springK: 10.5,
+        damping: 3.9,
+        restY: 320,
+        pinHeight: 62,
+        latchable: true,
+        requiresPin: 3,
+        defaultDelay: 220
+      },
+      {
+        id: 2,
+        label: 'S2',
+        color: '#a855f7',
+        pitch: 493.88,
+        x: 368,
+        pulseDuration: 220,
+        pulseForce: 1780,
+        springK: 20.0,
+        damping: 5.0,
+        restY: 320,
+        pinHeight: 62,
+        latchable: false,
+        requiresPin: null,
+        defaultDelay: 660
+      },
+      {
+        id: 3,
+        label: 'S3',
+        color: '#34d399',
+        pitch: 587.33,
+        x: 532,
+        pulseDuration: 330,
+        pulseForce: 1390,
+        springK: 7.2,
+        damping: 3.3,
+        restY: 320,
+        pinHeight: 62,
+        latchable: true,
+        requiresPin: null,
+        defaultDelay: 0
+      },
+      {
+        id: 4,
+        label: 'S4',
+        color: '#fbbf24',
+        pitch: 739.99,
+        x: 695,
+        pulseDuration: 240,
+        pulseForce: 1700,
+        springK: 17.5,
+        damping: 4.8,
+        restY: 320,
+        pinHeight: 62,
+        latchable: true,
+        requiresPin: 1,
+        defaultDelay: 440
+      }
+    ]
   }
 ];
