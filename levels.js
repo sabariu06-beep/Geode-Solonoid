@@ -12,6 +12,9 @@ window.LEVELS = [
       'Pulse Solenoid 1 to drive the quartz plunger upward. Align the crystalline pin with the glowing cyan Shear Line to retract the bolt.',
     shearY: 185,
     tolerance: 16,
+    bpm: 80,
+    moveBudget: 4,
+    sequence: [1],
     solenoids: [
       {
         id: 1,
@@ -38,6 +41,9 @@ window.LEVELS = [
       'Pin 1 has a heavy spring and drops slowly; Pin 2 snaps back quickly. Pulse S1 first, then S2 ~250ms later so both pins cross the Shear Line together.',
     shearY: 185,
     tolerance: 17,
+    bpm: 90,
+    moveBudget: 6,
+    sequence: [1, 2],
     solenoids: [
       {
         id: 1,
@@ -80,6 +86,9 @@ window.LEVELS = [
       'Pin 2 has a crystalline detent that latches at the Shear Line ONLY if Pin 1 is already aligned. Stagger your pulses: S1 → S2 → S3.',
     shearY: 180,
     tolerance: 17,
+    bpm: 96,
+    moveBudget: 8,
+    sequence: [1, 2, 3],
     solenoids: [
       {
         id: 1,
@@ -138,6 +147,9 @@ window.LEVELS = [
       'Four alternating-polarity quartz solenoids. Pins 1 & 2 latch in sequence; Pins 3 & 4 must peak together at the Shear Line.',
     shearY: 178,
     tolerance: 16,
+    bpm: 104,
+    moveBudget: 10,
+    sequence: [1, 2, 3, 4],
     solenoids: [
       {
         id: 1,

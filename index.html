@@ -44,6 +44,17 @@
             </div>
           </div>
         </div>
+
+        <div class="unlock-modal hidden" id="fail-modal">
+          <div class="unlock-card fail-card">
+            <div class="unlock-badge fail-badge">◆ MOVE BUDGET DEPLETED ◆</div>
+            <h2 id="fail-title">Resonance Lost</h2>
+            <p id="fail-stats">You ran out of quartz moves before completing the sequence.</p>
+            <div class="unlock-actions">
+              <button id="btn-retry" class="btn btn-primary">Retry Mechanism</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <aside class="control-panel">
@@ -53,6 +64,16 @@
             <span class="status-pill" id="lock-status">LOCKED</span>
           </div>
           <p class="level-desc" id="level-desc"></p>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-header">
+            <h3>Target Sequence</h3>
+            <span class="seq-hint" id="bpm-label">90 BPM</span>
+          </div>
+          <div class="sequence-track" id="sequence-track">
+            <!-- Populated by game.js -->
+          </div>
         </div>
 
         <div class="panel-section">
@@ -69,15 +90,26 @@
         </div>
 
         <div class="panel-section">
-          <h3>Telemetry</h3>
+          <div class="panel-header">
+            <h3>Telemetry</h3>
+            <span class="rhythm-badge" id="rhythm-badge">READY</span>
+          </div>
           <div class="telemetry-grid">
+            <div class="tele-item">
+              <span class="tele-label">Moves Left</span>
+              <span class="tele-val" id="tele-moves">0 / 0</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label">Pins Aligned</span>
+              <span class="tele-val" id="tele-aligned">0 / 0</span>
+            </div>
             <div class="tele-item">
               <span class="tele-label">Pulses Fired</span>
               <span class="tele-val" id="tele-pulses">0</span>
             </div>
             <div class="tele-item">
-              <span class="tele-label">Pins Aligned</span>
-              <span class="tele-val" id="tele-aligned">0 / 0</span>
+              <span class="tele-label">Seq Step</span>
+              <span class="tele-val" id="tele-seq-step">1 / 1</span>
             </div>
           </div>
         </div>

@@ -9,6 +9,11 @@
   const sequencerListEl = document.getElementById('sequencer-list');
   const telePulsesEl = document.getElementById('tele-pulses');
   const teleAlignedEl = document.getElementById('tele-aligned');
+  const teleMovesEl = document.getElementById('tele-moves');
+  const teleSeqStepEl = document.getElementById('tele-seq-step');
+  const sequenceTrackEl = document.getElementById('sequence-track');
+  const bpmLabelEl = document.getElementById('bpm-label');
+  const rhythmBadgeEl = document.getElementById('rhythm-badge');
   const btnFireSeq = document.getElementById('btn-fire-seq');
   const btnReset = document.getElementById('btn-reset');
   const btnMute = document.getElementById('btn-mute');
@@ -17,6 +22,8 @@
   const unlockStats = document.getElementById('unlock-stats');
   const btnReplay = document.getElementById('btn-replay');
   const btnNext = document.getElementById('btn-next');
+  const failModal = document.getElementById('fail-modal');
+  const btnRetry = document.getElementById('btn-retry');
 
   let currentLevelIdx = 0;
   let solvedLevels = new Set();
@@ -24,9 +31,16 @@
   let particles = [];
   let seqTimers = [];
   let pulsesFired = 0;
+  let movesLeft = 0;
+  let sequenceIndex = 0;
+  let beatPhase = 0; // 0..1 sweeping beat oscillator
+  let beatDir = 1;
+  let failed = false;
   let unlocked = false;
   let boltOffset = 0; // 0 = locked, 1 = retracted
   let lastTime = performance.now();
+
+  const SWEET_SPOT_HALF_WIDTH = 0.16;
 
   function loadLevel(idx) {
     clearSequencerTimers();
@@ -34,26 +48,65 @@
     const lvl = window.LEVELS[idx];
 
     unlocked = false;
+    failed = false;
     boltOffset = 0;
     pulsesFired = 0;
+    movesLeft = lvl.moveBudget;
+    sequenceIndex = 0;
+    beatPhase = 0;
+    beatDir = 1;
     particles = [];
     unlockModal.classList.add('hidden');
+    failModal.classList.add('hidden');
+    setRhythmBadge('READY', '');
 
     solenoids = lvl.solenoids.map((cfg) => ({
       ...cfg,
       y: cfg.restY,
       vy: 0,
       pulseRemaining: 0,
+      pulsePower: 1,
       latched: false,
       aligned: false,
       delayMs: cfg.defaultDelay
     }));
 
     levelDescEl.textContent = lvl.description;
+    bpmLabelEl.textContent = `${lvl.bpm} BPM`;
     updateLockStatus();
     renderLevelNav();
+    renderSequenceTrack();
     renderSequencer();
     updateTelemetry();
+  }
+
+  function setRhythmBadge(text, variant) {
+    rhythmBadgeEl.textContent = text;
+    rhythmBadgeEl.className = 'rhythm-badge';
+    if (variant) rhythmBadgeEl.classList.add(variant);
+  }
+
+  function renderSequenceTrack() {
+    const lvl = window.LEVELS[currentLevelIdx];
+    sequenceTrackEl.innerHTML = '';
+    lvl.sequence.forEach((pinId, idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'seq-chip';
+      chip.textContent = `S${pinId}`;
+      if (idx < sequenceIndex) {
+        chip.classList.add('done');
+      } else if (idx === sequenceIndex && !unlocked) {
+        chip.classList.add('current');
+      }
+      sequenceTrackEl.appendChild(chip);
+
+      if (idx < lvl.sequence.length - 1) {
+        const arrow = document.createElement('span');
+        arrow.className = 'seq-arrow';
+        arrow.textContent = '→';
+        sequenceTrackEl.appendChild(arrow);
+      }
+    });
   }
 
   function clearSequencerTimers() {
@@ -118,21 +171,62 @@
   }
 
   function updateTelemetry() {
+    const lvl = window.LEVELS[currentLevelIdx];
     telePulsesEl.textContent = String(pulsesFired);
     const alignedCount = solenoids.filter((s) => s.aligned || s.latched).length;
     teleAlignedEl.textContent = `${alignedCount} / ${solenoids.length}`;
+    teleMovesEl.textContent = `${Math.max(0, movesLeft)} / ${lvl.moveBudget}`;
+    teleMovesEl.classList.toggle('low', movesLeft <= 2 && !unlocked);
+    const stepDisplay = Math.min(sequenceIndex + 1, lvl.sequence.length);
+    teleSeqStepEl.textContent = unlocked
+      ? `${lvl.sequence.length} / ${lvl.sequence.length}`
+      : `${stepDisplay} / ${lvl.sequence.length}`;
   }
 
   function pulseSolenoid(index) {
-    if (unlocked) return;
+    if (unlocked || failed) return;
     const s = solenoids[index];
     if (!s) return;
 
-    s.pulseRemaining = s.pulseDuration / 1000;
+    const lvl = window.LEVELS[currentLevelIdx];
+    const expectedId = lvl.sequence[sequenceIndex];
+    const onBeat = Math.abs(beatPhase - 0.5) <= SWEET_SPOT_HALF_WIDTH;
+    const moveCost = onBeat ? 1 : 2;
+
+    movesLeft = Math.max(0, movesLeft - moveCost);
     pulsesFired += 1;
-    window.soundEngine.playPulse(s.pitch);
-    spawnSparks(s.x, 425, s.color, 8);
+
+    if (s.id !== expectedId) {
+      // Wrong sequence step
+      sequenceIndex = 0;
+      s.pulseRemaining = (s.pulseDuration / 1000) * 0.6;
+      s.pulsePower = 0.65;
+      window.soundEngine.playError();
+      setRhythmBadge('WRONG SEQ', 'bad');
+      spawnSparks(s.x, 425, '#f87171', 12);
+    } else {
+      sequenceIndex = Math.min(lvl.sequence.length, sequenceIndex + 1);
+      s.pulseRemaining = s.pulseDuration / 1000;
+      s.pulsePower = onBeat ? 1.0 : 0.72;
+      window.soundEngine.playPulse(onBeat ? s.pitch : s.pitch * 0.85);
+      setRhythmBadge(onBeat ? 'RESONANT' : 'OFF-BEAT (-2)', onBeat ? 'good' : 'warn');
+      spawnSparks(s.x, 425, onBeat ? '#fbbf24' : s.color, onBeat ? 14 : 6);
+    }
+
+    renderSequenceTrack();
     updateTelemetry();
+
+    if (movesLeft <= 0 && !unlocked) {
+      // Brief grace period for the current pulse to finish aligning
+      setTimeout(() => {
+        if (!unlocked && !failed) {
+          failed = true;
+          clearSequencerTimers();
+          window.soundEngine.playError();
+          failModal.classList.remove('hidden');
+        }
+      }, 450);
+    }
   }
 
   function fireSequence() {
@@ -175,6 +269,20 @@
   function updatePhysics(dt) {
     const lvl = window.LEVELS[currentLevelIdx];
 
+    if (!unlocked && !failed) {
+      const beatsPerSec = lvl.bpm / 60;
+      beatPhase += beatDir * beatsPerSec * dt;
+      if (beatPhase >= 1) {
+        beatPhase = 1;
+        beatDir = -1;
+        window.soundEngine.playBeatTick();
+      } else if (beatPhase <= 0) {
+        beatPhase = 0;
+        beatDir = 1;
+        window.soundEngine.playBeatTick();
+      }
+    }
+
     if (unlocked) {
       boltOffset = Math.min(1, boltOffset + dt * 2.6);
     }
@@ -189,10 +297,10 @@
 
       let accel = 0;
 
-      // Magnetic pulse force (upward)
+      // Magnetic pulse force (upward), scaled by rhythm resonance power
       if (s.pulseRemaining > 0) {
         s.pulseRemaining = Math.max(0, s.pulseRemaining - dt);
-        accel -= s.pulseForce;
+        accel -= s.pulseForce * (s.pulsePower || 1);
       }
 
       // Spring return toward restY
@@ -447,11 +555,50 @@
       ctx.restore();
 
       // Solenoid Label & Hotkey
-      ctx.fillStyle = '#e6edf7';
+      const isNextTarget = !unlocked && lvl.sequence[sequenceIndex] === s.id;
+      ctx.fillStyle = isNextTarget ? '#fbbf24' : '#e6edf7';
       ctx.font = 'bold 13px Segoe UI, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`${s.label} [${idx + 1}]`, s.x, 484);
+      ctx.fillText(isNextTarget ? `▸ ${s.label} [${idx + 1}]` : `${s.label} [${idx + 1}]`, s.x, 480);
     });
+
+    // Rhythm Resonance Bar
+    const barX = 180;
+    const barW = 540;
+    const barY = 496;
+    const barH = 12;
+
+    ctx.fillStyle = '#0f141e';
+    ctx.strokeStyle = '#263248';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sweet spot zone (centered at 0.5)
+    const sweetX = barX + barW * (0.5 - SWEET_SPOT_HALF_WIDTH);
+    const sweetW = barW * (SWEET_SPOT_HALF_WIDTH * 2);
+    const inSweet = Math.abs(beatPhase - 0.5) <= SWEET_SPOT_HALF_WIDTH;
+    ctx.fillStyle = inSweet ? 'rgba(52, 211, 153, 0.42)' : 'rgba(56, 189, 248, 0.25)';
+    ctx.beginPath();
+    ctx.roundRect(sweetX, barY + 1, sweetW, barH - 2, 5);
+    ctx.fill();
+
+    // Center tick
+    ctx.strokeStyle = inSweet ? '#34d399' : '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(barX + barW * 0.5, barY - 3);
+    ctx.lineTo(barX + barW * 0.5, barY + barH + 3);
+    ctx.stroke();
+
+    // Sweeping beat cursor
+    const cursorX = barX + barW * beatPhase;
+    ctx.fillStyle = inSweet ? '#34d399' : '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(cursorX, barY + barH / 2, 7, 0, Math.PI * 2);
+    ctx.fill();
 
     // Particles
     particles.forEach((p) => {
@@ -505,6 +652,7 @@
   btnFireSeq.addEventListener('click', fireSequence);
   btnReset.addEventListener('click', () => loadLevel(currentLevelIdx));
   btnReplay.addEventListener('click', () => loadLevel(currentLevelIdx));
+  btnRetry.addEventListener('click', () => loadLevel(currentLevelIdx));
   btnNext.addEventListener('click', () => {
     if (currentLevelIdx < window.LEVELS.length - 1) {
       loadLevel(currentLevelIdx + 1);
