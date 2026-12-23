@@ -40,6 +40,9 @@
   let energyLeft = 0;
   let sequenceIndex = 0;
   let activeNode = 0; // 0 = Node A (odd/first), 1 = Node B (even/second)
+  let shardTimer = 0;
+  let shardNodeIdx = 0;
+  let shardState = 'idle'; // 'idle' | 'warn' | 'active'
   let beatPhase = 0; // 0..1 sweeping beat oscillator
   let beatDir = 1;
   let failed = false;
@@ -62,6 +65,9 @@
     energyLeft = lvl.energyBudget;
     sequenceIndex = 0;
     activeNode = 0;
+    shardTimer = 0;
+    shardNodeIdx = 0;
+    shardState = 'idle';
     updateNodeButtons();
     beatPhase = 0;
     beatDir = 1;
@@ -235,6 +241,30 @@
     movesLeft = Math.max(0, movesLeft - moveCost);
     pulsesFired += 1;
 
+    // Dangerous resonant crystal shard penalty if pulsing an active shard node
+    if (shardState === 'active' && index === shardNodeIdx) {
+      energyLeft = Math.max(0, energyLeft - 1);
+      s.pulseRemaining = (s.pulseDuration / 1000) * 0.45;
+      s.pulsePower = 0.5;
+      window.soundEngine.playError();
+      setRhythmBadge('SHARD HIT (-1E)', 'bad');
+      spawnSparks(s.x, 365, '#f43f5e', 18);
+      renderSequenceTrack();
+      updateTelemetry();
+      if ((movesLeft <= 0 || energyLeft <= 0) && !unlocked) {
+        setTimeout(() => {
+          if (!unlocked && !failed) {
+            failed = true;
+            clearSequencerTimers();
+            window.soundEngine.playError();
+            failStats.textContent = 'A resonant crystal shard drained your energy!';
+            failModal.classList.remove('hidden');
+          }
+        }, 400);
+      }
+      return;
+    }
+
     if (s.id !== expectedId) {
       // Wrong sequence step
       sequenceIndex = 0;
@@ -328,6 +358,20 @@
         beatPhase = 0;
         beatDir = 1;
         window.soundEngine.playBeatTick();
+      }
+
+      // Periodic dangerous resonant crystal shard cycle
+      shardTimer += dt;
+      if (shardState === 'idle' && shardTimer >= 1.8) {
+        shardState = 'warn';
+        shardTimer = 0;
+        shardNodeIdx = (shardNodeIdx + 1) % solenoids.length;
+      } else if (shardState === 'warn' && shardTimer >= 1.1) {
+        shardState = 'active';
+        shardTimer = 0;
+      } else if (shardState === 'active' && shardTimer >= 1.5) {
+        shardState = 'idle';
+        shardTimer = 0;
       }
     }
 
@@ -608,6 +652,34 @@
       ctx.font = 'bold 13px Segoe UI, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(isNextTarget ? `▸ ${s.label} [${idx + 1}]` : `${s.label} [${idx + 1}]`, s.x, 480);
+
+      // Dangerous Resonant Crystal Shard overlay
+      if (!unlocked && shardState !== 'idle' && idx === shardNodeIdx) {
+        const isActive = shardState === 'active';
+        ctx.save();
+        ctx.strokeStyle = isActive ? '#f43f5e' : '#fbbf24';
+        ctx.fillStyle = isActive ? 'rgba(244, 63, 94, 0.35)' : 'rgba(251, 191, 36, 0.18)';
+        ctx.lineWidth = isActive ? 2.5 : 1.5;
+        if (isActive) {
+          ctx.shadowColor = '#f43f5e';
+          ctx.shadowBlur = 16;
+        }
+        const sy = 368;
+        ctx.beginPath();
+        ctx.moveTo(s.x, sy - 22);
+        ctx.lineTo(s.x + 16, sy);
+        ctx.lineTo(s.x, sy + 18);
+        ctx.lineTo(s.x - 16, sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isActive ? '#fecdd3' : '#fde68a';
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isActive ? 'SHARD!' : 'WARN', s.x, sy - 28);
+        ctx.restore();
+      }
     });
 
     // Rhythm Resonance Bar
