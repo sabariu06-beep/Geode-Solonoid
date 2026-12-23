@@ -1,0 +1,208 @@
+// Level definitions for Quartz Solenoid
+// Each solenoid drives a crystalline pin-lock tumbler toward a shared shear line.
+// Pins have spring return (k) and damping (d). Some pins have a crystalline latch
+// that catches if aligned while a prerequisite pin is already aligned, or they must
+// all cross/hold at the shear line simultaneously.
+
+window.LEVELS = [
+  {
+    id: 1,
+    name: 'I. Single-Pin Resonance',
+    description:
+      'Pulse Solenoid 1 to drive the quartz plunger upward. Align the crystalline pin with the glowing cyan Shear Line to retract the bolt.',
+    shearY: 185,
+    tolerance: 16,
+    solenoids: [
+      {
+        id: 1,
+        label: 'S1',
+        color: '#38bdf8',
+        pitch: 523.25,
+        x: 450,
+        pulseDuration: 260,
+        pulseForce: 1550,
+        springK: 14,
+        damping: 4.8,
+        restY: 310,
+        pinHeight: 68,
+        latchable: false,
+        requiresPin: null,
+        defaultDelay: 0
+      }
+    ]
+  },
+  {
+    id: 2,
+    name: 'II. Dual-Phase Shear',
+    description:
+      'Pin 1 has a heavy spring and drops slowly; Pin 2 snaps back quickly. Pulse S1 first, then S2 ~250ms later so both pins cross the Shear Line together.',
+    shearY: 185,
+    tolerance: 17,
+    solenoids: [
+      {
+        id: 1,
+        label: 'S1',
+        color: '#38bdf8',
+        pitch: 440.0,
+        x: 340,
+        pulseDuration: 320,
+        pulseForce: 1350,
+        springK: 7.5,
+        damping: 3.6,
+        restY: 320,
+        pinHeight: 68,
+        latchable: false,
+        requiresPin: null,
+        defaultDelay: 0
+      },
+      {
+        id: 2,
+        label: 'S2',
+        color: '#a855f7',
+        pitch: 587.33,
+        x: 560,
+        pulseDuration: 210,
+        pulseForce: 1850,
+        springK: 22,
+        damping: 5.5,
+        restY: 310,
+        pinHeight: 68,
+        latchable: false,
+        requiresPin: null,
+        defaultDelay: 250
+      }
+    ]
+  },
+  {
+    id: 3,
+    name: 'III. Harmonic Latch',
+    description:
+      'Pin 2 has a crystalline detent that latches at the Shear Line ONLY if Pin 1 is already aligned. Stagger your pulses: S1 → S2 → S3.',
+    shearY: 180,
+    tolerance: 17,
+    solenoids: [
+      {
+        id: 1,
+        label: 'S1',
+        color: '#38bdf8',
+        pitch: 440.0,
+        x: 270,
+        pulseDuration: 340,
+        pulseForce: 1380,
+        springK: 7.0,
+        damping: 3.4,
+        restY: 315,
+        pinHeight: 66,
+        latchable: true,
+        requiresPin: null,
+        defaultDelay: 0
+      },
+      {
+        id: 2,
+        label: 'S2',
+        color: '#a855f7',
+        pitch: 554.37,
+        x: 450,
+        pulseDuration: 250,
+        pulseForce: 1620,
+        springK: 15,
+        damping: 4.5,
+        restY: 315,
+        pinHeight: 66,
+        latchable: true,
+        requiresPin: 1,
+        defaultDelay: 220
+      },
+      {
+        id: 3,
+        label: 'S3',
+        color: '#fbbf24',
+        pitch: 659.25,
+        x: 630,
+        pulseDuration: 220,
+        pulseForce: 1800,
+        springK: 21,
+        damping: 5.2,
+        restY: 315,
+        pinHeight: 66,
+        latchable: false,
+        requiresPin: null,
+        defaultDelay: 460
+      }
+    ]
+  },
+  {
+    id: 4,
+    name: 'IV. Quad-Core Vault',
+    description:
+      'Four alternating-polarity quartz solenoids. Pins 1 & 2 latch in sequence; Pins 3 & 4 must peak together at the Shear Line.',
+    shearY: 178,
+    tolerance: 16,
+    solenoids: [
+      {
+        id: 1,
+        label: 'S1',
+        color: '#38bdf8',
+        pitch: 392.0,
+        x: 210,
+        pulseDuration: 320,
+        pulseForce: 1400,
+        springK: 8.0,
+        damping: 3.5,
+        restY: 318,
+        pinHeight: 64,
+        latchable: true,
+        requiresPin: null,
+        defaultDelay: 0
+      },
+      {
+        id: 2,
+        label: 'S2',
+        color: '#a855f7',
+        pitch: 493.88,
+        x: 370,
+        pulseDuration: 260,
+        pulseForce: 1600,
+        springK: 14,
+        damping: 4.4,
+        restY: 318,
+        pinHeight: 64,
+        latchable: true,
+        requiresPin: 1,
+        defaultDelay: 200
+      },
+      {
+        id: 3,
+        label: 'S3',
+        color: '#34d399',
+        pitch: 587.33,
+        x: 530,
+        pulseDuration: 300,
+        pulseForce: 1420,
+        springK: 9.0,
+        damping: 3.8,
+        restY: 318,
+        pinHeight: 64,
+        latchable: false,
+        requiresPin: null,
+        defaultDelay: 380
+      },
+      {
+        id: 4,
+        label: 'S4',
+        color: '#fbbf24',
+        pitch: 739.99,
+        x: 690,
+        pulseDuration: 210,
+        pulseForce: 1850,
+        springK: 22,
+        damping: 5.4,
+        restY: 318,
+        pinHeight: 64,
+        latchable: false,
+        requiresPin: null,
+        defaultDelay: 600
+      }
+    ]
+  }
+];
