@@ -107,6 +107,7 @@
 
   function setActiveNode(nodeIdx) {
     activeNode = nodeIdx === 1 && solenoids.length > 1 ? 1 : 0;
+    window.soundEngine.playEnergyCharge();
     updateNodeButtons();
   }
 
@@ -1254,6 +1255,7 @@
     }
     lvl.sequence = ids;
     loadLevel(currentLevelIdx);
+    window.soundEngine.playCrystalResonance(523.25);
     setRhythmBadge('NEW PATTERN', 'good');
   }
 
