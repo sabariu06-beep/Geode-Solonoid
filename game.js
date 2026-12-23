@@ -469,25 +469,138 @@
     updateTelemetry();
   }
 
+  function drawGeodeCrystal(x, y, w, h, angle, baseColor, glowColor) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 16;
+
+    const grad = ctx.createLinearGradient(0, -h, 0, 0);
+    grad.addColorStop(0, '#f5f3ff');
+    grad.addColorStop(0.28, baseColor);
+    grad.addColorStop(1, 'rgba(15, 10, 28, 0.92)');
+
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -h);
+    ctx.lineTo(w * 0.55, -h * 0.35);
+    ctx.lineTo(w * 0.45, 0);
+    ctx.lineTo(-w * 0.45, 0);
+    ctx.lineTo(-w * 0.55, -h * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner facet highlight
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(0, -h + 2);
+    ctx.lineTo(w * 0.2, -h * 0.32);
+    ctx.lineTo(-w * 0.05, 0);
+    ctx.lineTo(-w * 0.28, -h * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGeodeBackground() {
+    // Deep cavern gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bgGrad.addColorStop(0, '#090612');
+    bgGrad.addColorStop(0.55, '#0f0c20');
+    bgGrad.addColorStop(0.84, '#13162b');
+    bgGrad.addColorStop(1, '#090a14');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Ambient amethyst & blue quartz cavern glows
+    const purpleGlow = ctx.createRadialGradient(85, 360, 10, 85, 360, 210);
+    purpleGlow.addColorStop(0, 'rgba(168, 85, 247, 0.28)');
+    purpleGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
+    ctx.fillStyle = purpleGlow;
+    ctx.fillRect(0, 140, 320, 380);
+
+    const blueGlow = ctx.createRadialGradient(820, 355, 10, 820, 355, 210);
+    blueGlow.addColorStop(0, 'rgba(56, 189, 248, 0.26)');
+    blueGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = blueGlow;
+    ctx.fillRect(580, 140, 320, 380);
+
+    // Distant dark cavern rock silhouettes (left & right walls + arch)
+    ctx.fillStyle = '#07050e';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(135, 0);
+    ctx.lineTo(92, 48);
+    ctx.lineTo(54, 128);
+    ctx.lineTo(68, 260);
+    ctx.lineTo(42, 395);
+    ctx.lineTo(0, 445);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(canvas.width, 0);
+    ctx.lineTo(canvas.width - 140, 0);
+    ctx.lineTo(canvas.width - 88, 52);
+    ctx.lineTo(canvas.width - 52, 138);
+    ctx.lineTo(canvas.width - 70, 270);
+    ctx.lineTo(canvas.width - 40, 390);
+    ctx.lineTo(canvas.width, 445);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing Purple Amethyst cluster (left geode wall)
+    drawGeodeCrystal(38, 435, 28, 128, 0.34, '#9333ea', '#c084fc');
+    drawGeodeCrystal(64, 448, 22, 92, 0.56, '#7e22ce', '#a855f7');
+    drawGeodeCrystal(18, 405, 20, 84, 0.2, '#a855f7', '#d8b4fe');
+    drawGeodeCrystal(48, 165, 18, 66, 2.55, '#9333ea', '#c084fc');
+
+    // Glowing Blue Quartz cluster (right geode wall)
+    drawGeodeCrystal(862, 436, 28, 132, -0.34, '#0284c7', '#38bdf8');
+    drawGeodeCrystal(836, 450, 22, 94, -0.56, '#0369a1', '#7dd3fc');
+    drawGeodeCrystal(880, 404, 20, 82, -0.2, '#38bdf8', '#bae6fd');
+    drawGeodeCrystal(854, 165, 18, 68, -2.55, '#0284c7', '#38bdf8');
+
+    // Reflective mineral cavern floor
+    const floorGrad = ctx.createLinearGradient(0, 452, 0, canvas.height);
+    floorGrad.addColorStop(0, 'rgba(30, 41, 72, 0.72)');
+    floorGrad.addColorStop(0.5, 'rgba(18, 19, 38, 0.88)');
+    floorGrad.addColorStop(1, 'rgba(8, 9, 18, 0.96)');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, 452, canvas.width, canvas.height - 452);
+
+    // Glossy reflection streaks on mineral surface
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 452);
+    ctx.lineTo(canvas.width, 452);
+    ctx.stroke();
+
+    const leftRefl = ctx.createRadialGradient(95, 480, 8, 95, 480, 120);
+    leftRefl.addColorStop(0, 'rgba(192, 132, 252, 0.22)');
+    leftRefl.addColorStop(1, 'rgba(192, 132, 252, 0)');
+    ctx.fillStyle = leftRefl;
+    ctx.fillRect(0, 452, 240, 68);
+
+    const rightRefl = ctx.createRadialGradient(805, 480, 8, 805, 480, 120);
+    rightRefl.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
+    rightRefl.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = rightRefl;
+    ctx.fillRect(660, 452, 240, 68);
+  }
+
   function draw() {
     const lvl = window.LEVELS[currentLevelIdx];
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle background grid
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < canvas.width; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
-    }
-    for (let y = 0; y < canvas.height; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
-    }
+    // Underground geode cavern environment
+    drawGeodeBackground();
 
     // Upper Lock Housing & Retracting Crystal Bolt
     const boltSlide = boltOffset * 130;
