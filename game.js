@@ -390,16 +390,21 @@
       }
 
       // Periodic dangerous resonant crystal shard cycle (disabled on hazard-free intro level)
+      // Difficulty scales progressively with level index: faster cycles & shorter warnings
       if (!lvl.hazardFree) {
+        const diff = Math.min(currentLevelIdx, 5);
+        const idleTime = Math.max(0.95, 2.0 - diff * 0.2);
+        const warnTime = Math.max(0.65, 1.2 - diff * 0.11);
+        const activeTime = Math.min(2.0, 1.2 + diff * 0.16);
         shardTimer += dt;
-        if (shardState === 'idle' && shardTimer >= 1.8) {
+        if (shardState === 'idle' && shardTimer >= idleTime) {
           shardState = 'warn';
           shardTimer = 0;
           shardNodeIdx = (shardNodeIdx + 1) % solenoids.length;
-        } else if (shardState === 'warn' && shardTimer >= 1.1) {
+        } else if (shardState === 'warn' && shardTimer >= warnTime) {
           shardState = 'active';
           shardTimer = 0;
-        } else if (shardState === 'active' && shardTimer >= 1.5) {
+        } else if (shardState === 'active' && shardTimer >= activeTime) {
           shardState = 'idle';
           shardTimer = 0;
         }
