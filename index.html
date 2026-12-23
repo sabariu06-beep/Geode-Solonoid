@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quartz Solenoid — 2D Magnetic Pin-Lock Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="quartz-icon">◆</span>
+        <div>
+          <h1>QUARTZ SOLENOID</h1>
+          <p class="subtitle">2D Magnetic Plunger &amp; Crystalline Pin-Lock System</p>
+        </div>
+      </div>
+
+      <div class="level-nav" id="level-nav">
+        <!-- Populated by game.js -->
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-mute" class="btn btn-ghost" title="Toggle Sound">🔊 Sound</button>
+        <button id="btn-reset" class="btn btn-ghost" title="Reset Level (R)">↺ Reset</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="canvas-panel">
+        <canvas id="puzzle-canvas" width="900" height="520"></canvas>
+        <div class="canvas-overlay-hint" id="hint-banner">
+          Click solenoids or press <kbd>1</kbd>–<kbd>4</kbd> to pulse, or program the sequencer below and press <kbd>Space</kbd>.
+        </div>
+        <div class="unlock-modal hidden" id="unlock-modal">
+          <div class="unlock-card">
+            <div class="unlock-badge">◆ MECHANISM UNLOCKED ◆</div>
+            <h2 id="unlock-title">Chamber Open</h2>
+            <p id="unlock-stats">All crystalline pins aligned at the shear line.</p>
+            <div class="unlock-actions">
+              <button id="btn-replay" class="btn btn-ghost">Replay</button>
+              <button id="btn-next" class="btn btn-primary">Next Mechanism →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-panel">
+        <div class="panel-section">
+          <div class="panel-header">
+            <h3>Mechanism Info</h3>
+            <span class="status-pill" id="lock-status">LOCKED</span>
+          </div>
+          <p class="level-desc" id="level-desc"></p>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-header">
+            <h3>Pulse Sequencer</h3>
+            <span class="seq-hint">Delay (ms)</span>
+          </div>
+          <div class="sequencer-list" id="sequencer-list">
+            <!-- Populated by game.js -->
+          </div>
+          <div class="seq-buttons">
+            <button id="btn-fire-seq" class="btn btn-primary full-width">▶ Fire Sequence (Space)</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>Telemetry</h3>
+          <div class="telemetry-grid">
+            <div class="tele-item">
+              <span class="tele-label">Pulses Fired</span>
+              <span class="tele-val" id="tele-pulses">0</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label">Pins Aligned</span>
+              <span class="tele-val" id="tele-aligned">0 / 0</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
