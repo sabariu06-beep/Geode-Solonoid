@@ -34,6 +34,7 @@
   let solvedLevels = new Set();
   let solenoids = [];
   let particles = [];
+  let shockwaves = [];
   let seqTimers = [];
   let pulsesFired = 0;
   let movesLeft = 0;
@@ -72,6 +73,7 @@
     beatPhase = 0;
     beatDir = 1;
     particles = [];
+    shockwaves = [];
     unlockModal.classList.add('hidden');
     failModal.classList.add('hidden');
     setRhythmBadge('READY', '');
@@ -84,6 +86,8 @@
       pulsePower: 1,
       latched: false,
       aligned: false,
+      trail: [],
+      recoil: 0,
       delayMs: cfg.defaultDelay
     }));
 
@@ -284,6 +288,8 @@
         onBeat ? `MATCH (+${moveCost}M)` : `MATCH (-1E, +${moveCost}M)`,
         onBeat ? 'good' : 'warn'
       );
+      s.recoil = 1;
+      spawnShockwave(s.x, 425, onBeat ? '#fbbf24' : s.color);
       spawnSparks(s.x, 425, onBeat ? '#fbbf24' : s.color, onBeat ? 14 : 6);
     }
 
@@ -325,6 +331,10 @@
       }, s.delayMs);
       seqTimers.push(t);
     });
+  }
+
+  function spawnShockwave(x, y, color) {
+    shockwaves.push({ x, y, radius: 14, maxRadius: 72, life: 0.42, maxLife: 0.42, color });
   }
 
   function spawnSparks(x, y, color, count = 12) {
@@ -395,6 +405,20 @@
         accel -= s.pulseForce * (s.pulsePower || 1);
       }
 
+      // Smooth mechanical coil recoil decay
+      s.recoil = Math.max(0, (s.recoil || 0) - dt * 6);
+
+      // Update glowing energy trail behind moving pin
+      if (!s.trail) s.trail = [];
+      if (Math.abs(s.vy) > 12 || s.pulseRemaining > 0) {
+        s.trail.push({ y: s.y, life: 0.28 });
+        if (s.trail.length > 14) s.trail.shift();
+      }
+      for (let t = s.trail.length - 1; t >= 0; t--) {
+        s.trail[t].life -= dt;
+        if (s.trail[t].life <= 0) s.trail.splice(t, 1);
+      }
+
       // Spring return toward restY
       const displacement = s.y - s.restY;
       accel += -s.springK * displacement;
@@ -463,6 +487,16 @@
       p.life -= dt;
       if (p.life <= 0) {
         particles.splice(i, 1);
+      }
+    }
+
+    // Update activation shockwaves
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.life -= dt;
+      sw.radius = 14 + (sw.maxRadius - 14) * (1 - sw.life / sw.maxLife);
+      if (sw.life <= 0) {
+        shockwaves.splice(i, 1);
       }
     }
 
@@ -667,6 +701,40 @@
       ctx.lineTo(s.x, s.y + s.pinHeight / 2);
       ctx.stroke();
 
+      // Glowing energy trail behind the crystalline pin
+      if (s.trail && s.trail.length > 0) {
+        ctx.save();
+        s.trail.forEach((pt) => {
+          const alpha = Math.max(0, pt.life / 0.28) * 0.35;
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.roundRect(s.x - 10, pt.y - 16, 20, 32, 6);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // Mechanical compression spring along plunger shaft
+      const springTop = s.y + s.pinHeight / 2;
+      const springBot = 385;
+      if (springBot > springTop + 6) {
+        const coils = 7;
+        const stepY = (springBot - springTop) / coils;
+        ctx.save();
+        ctx.strokeStyle = energized ? s.color : '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(s.x, springTop);
+        for (let c = 1; c < coils; c++) {
+          const ox = c % 2 === 0 ? -9 : 9;
+          ctx.lineTo(s.x + ox, springTop + c * stepY);
+        }
+        ctx.lineTo(s.x, springBot);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Crystalline Pin (centered at s.y)
       const pinTop = s.y - s.pinHeight / 2;
       const pinBot = s.y + s.pinHeight / 2;
@@ -832,6 +900,18 @@
     ctx.beginPath();
     ctx.arc(cursorX, barY + barH / 2, 7, 0, Math.PI * 2);
     ctx.fill();
+
+    // Activation shockwave rings
+    shockwaves.forEach((sw) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife) * 0.7;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
 
     // Particles
     particles.forEach((p) => {
