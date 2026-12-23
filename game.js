@@ -1034,6 +1034,47 @@
       ctx.fill();
       ctx.restore();
     });
+
+    // Atmospheric 2D Lighting Pass: Dynamic underground illumination & neon crystal reflections
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    solenoids.forEach((s, idx) => {
+      const energized = s.pulseRemaining > 0;
+      const isShard = !unlocked && shardState === 'active' && idx === shardNodeIdx;
+      const isGood = s.aligned || s.latched;
+      const lightColor = isShard ? '244, 63, 94' : isGood ? '52, 211, 153' : '56, 189, 248';
+      const intensity = energized ? 0.28 : isShard ? 0.22 : isGood ? 0.16 : 0.08;
+      const radius = energized ? 165 : 115;
+
+      // Dynamic radial glow around solenoid coil & pin
+      const pool = ctx.createRadialGradient(s.x, 420, 8, s.x, 420, radius);
+      pool.addColorStop(0, `rgba(${lightColor}, ${intensity})`);
+      pool.addColorStop(1, `rgba(${lightColor}, 0)`);
+      ctx.fillStyle = pool;
+      ctx.fillRect(s.x - radius, 420 - radius, radius * 2, radius * 2);
+
+      // Neon crystal reflection streak on reflective mineral floor
+      const refl = ctx.createLinearGradient(s.x, 454, s.x, 518);
+      refl.addColorStop(0, `rgba(${lightColor}, ${energized ? 0.3 : 0.14})`);
+      refl.addColorStop(1, `rgba(${lightColor}, 0)`);
+      ctx.fillStyle = refl;
+      ctx.fillRect(s.x - 32, 454, 64, 64);
+    });
+    ctx.restore();
+
+    // Soft cavern shadow vignette for depth
+    const vig = ctx.createRadialGradient(
+      canvas.width / 2,
+      canvas.height / 2,
+      canvas.width * 0.28,
+      canvas.width / 2,
+      canvas.height / 2,
+      canvas.width * 0.62
+    );
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(4, 3, 10, 0.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
   function loop(now) {
