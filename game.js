@@ -53,6 +53,8 @@
   let failed = false;
   let unlocked = false;
   let boltOffset = 0; // 0 = locked, 1 = retracted
+  let shakeTime = 0;
+  let levelFade = 1;
   let lastTime = performance.now();
 
   const SWEET_SPOT_HALF_WIDTH = 0.16;
@@ -73,6 +75,8 @@
     shardTimer = 0;
     shardNodeIdx = 0;
     shardState = 'idle';
+    shakeTime = 0;
+    levelFade = 1;
     updateNodeButtons();
     beatPhase = 0;
     beatDir = 1;
@@ -258,6 +262,7 @@
       s.pulseRemaining = (s.pulseDuration / 1000) * 0.45;
       s.pulsePower = 0.5;
       window.soundEngine.playError();
+      shakeTime = 0.24;
       setRhythmBadge('SHARD HIT (-1E)', 'bad');
       spawnSparks(s.x, 365, '#f43f5e', 18);
       renderSequenceTrack();
@@ -282,6 +287,7 @@
       s.pulseRemaining = (s.pulseDuration / 1000) * 0.6;
       s.pulsePower = 0.65;
       window.soundEngine.playError();
+      shakeTime = 0.16;
       setRhythmBadge('WRONG SEQ (-1E)', 'bad');
       spawnSparks(s.x, 425, '#f87171', 12);
     } else {
@@ -381,6 +387,8 @@
 
   function updatePhysics(dt) {
     const lvl = window.LEVELS[currentLevelIdx];
+    shakeTime = Math.max(0, shakeTime - dt);
+    levelFade = Math.max(0, levelFade - dt * 2.8);
 
     if (!unlocked && !failed) {
       const beatsPerSec = lvl.bpm / 60;
@@ -679,6 +687,13 @@
   function draw() {
     const lvl = window.LEVELS[currentLevelIdx];
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle screen shake on shard hit / error
+    ctx.save();
+    if (shakeTime > 0) {
+      const mag = shakeTime * 22;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
 
     // Underground geode cavern environment
     drawGeodeBackground();
@@ -1191,6 +1206,14 @@
     ctx.textAlign = 'right';
     ctx.fillText(hzText, 774, 27);
     ctx.restore();
+
+    // Smooth fade-in overlay on level load / restart
+    if (levelFade > 0) {
+      ctx.fillStyle = `rgba(9, 6, 18, ${levelFade})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    ctx.restore(); // end shake transform
   }
 
   function loop(now) {
