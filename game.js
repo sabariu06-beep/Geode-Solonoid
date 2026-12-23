@@ -1218,6 +1218,11 @@
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
+    if (failed && (e.key === 'Enter' || e.key.toLowerCase() === 'r')) {
+      e.preventDefault();
+      loadLevel(currentLevelIdx);
+      return;
+    }
     if (e.key >= '1' && e.key <= '4') {
       const idx = Number(e.key) - 1;
       if (idx === 0 || idx === 1) setActiveNode(idx);
