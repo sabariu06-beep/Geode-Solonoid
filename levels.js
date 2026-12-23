@@ -14,6 +14,7 @@ window.LEVELS = [
     tolerance: 16,
     bpm: 80,
     moveBudget: 4,
+    energyBudget: 4,
     sequence: [1],
     solenoids: [
       {
@@ -43,6 +44,7 @@ window.LEVELS = [
     tolerance: 17,
     bpm: 90,
     moveBudget: 6,
+    energyBudget: 6,
     sequence: [1, 2],
     solenoids: [
       {
@@ -88,6 +90,7 @@ window.LEVELS = [
     tolerance: 17,
     bpm: 96,
     moveBudget: 8,
+    energyBudget: 8,
     sequence: [1, 2, 3],
     solenoids: [
       {
@@ -149,6 +152,7 @@ window.LEVELS = [
     tolerance: 16,
     bpm: 104,
     moveBudget: 10,
+    energyBudget: 10,
     sequence: [1, 2, 3, 4],
     solenoids: [
       {

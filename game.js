@@ -10,6 +10,7 @@
   const telePulsesEl = document.getElementById('tele-pulses');
   const teleAlignedEl = document.getElementById('tele-aligned');
   const teleMovesEl = document.getElementById('tele-moves');
+  const teleEnergyEl = document.getElementById('tele-energy');
   const teleSeqStepEl = document.getElementById('tele-seq-step');
   const sequenceTrackEl = document.getElementById('sequence-track');
   const bpmLabelEl = document.getElementById('bpm-label');
@@ -23,6 +24,7 @@
   const btnReplay = document.getElementById('btn-replay');
   const btnNext = document.getElementById('btn-next');
   const failModal = document.getElementById('fail-modal');
+  const failStats = document.getElementById('fail-stats');
   const btnRetry = document.getElementById('btn-retry');
 
   let currentLevelIdx = 0;
@@ -32,6 +34,7 @@
   let seqTimers = [];
   let pulsesFired = 0;
   let movesLeft = 0;
+  let energyLeft = 0;
   let sequenceIndex = 0;
   let beatPhase = 0; // 0..1 sweeping beat oscillator
   let beatDir = 1;
@@ -52,6 +55,7 @@
     boltOffset = 0;
     pulsesFired = 0;
     movesLeft = lvl.moveBudget;
+    energyLeft = lvl.energyBudget;
     sequenceIndex = 0;
     beatPhase = 0;
     beatDir = 1;
@@ -177,6 +181,8 @@
     teleAlignedEl.textContent = `${alignedCount} / ${solenoids.length}`;
     teleMovesEl.textContent = `${Math.max(0, movesLeft)} / ${lvl.moveBudget}`;
     teleMovesEl.classList.toggle('low', movesLeft <= 2 && !unlocked);
+    teleEnergyEl.textContent = `${Math.max(0, energyLeft)} / ${lvl.energyBudget}`;
+    teleEnergyEl.classList.toggle('low', energyLeft <= 2 && !unlocked);
     const stepDisplay = Math.min(sequenceIndex + 1, lvl.sequence.length);
     teleSeqStepEl.textContent = unlocked
       ? `${lvl.sequence.length} / ${lvl.sequence.length}`
@@ -193,6 +199,17 @@
     const onBeat = Math.abs(beatPhase - 0.5) <= SWEET_SPOT_HALF_WIDTH;
     const moveCost = onBeat ? 1 : 2;
 
+    if (energyLeft <= 0) {
+      failed = true;
+      clearSequencerTimers();
+      window.soundEngine.playError();
+      failStats.textContent = 'Your quartz energy cell is depleted.';
+      failModal.classList.remove('hidden');
+      return;
+    }
+
+    // Every magnetic pulse consumes 1 energy point
+    energyLeft = Math.max(0, energyLeft - 1);
     movesLeft = Math.max(0, movesLeft - moveCost);
     pulsesFired += 1;
 
@@ -202,27 +219,36 @@
       s.pulseRemaining = (s.pulseDuration / 1000) * 0.6;
       s.pulsePower = 0.65;
       window.soundEngine.playError();
-      setRhythmBadge('WRONG SEQ', 'bad');
+      setRhythmBadge('WRONG SEQ (-1E)', 'bad');
       spawnSparks(s.x, 425, '#f87171', 12);
     } else {
+      // Exact sequence match: refund spent moves
+      movesLeft = Math.min(lvl.moveBudget, movesLeft + moveCost);
       sequenceIndex = Math.min(lvl.sequence.length, sequenceIndex + 1);
       s.pulseRemaining = s.pulseDuration / 1000;
       s.pulsePower = onBeat ? 1.0 : 0.72;
       window.soundEngine.playPulse(onBeat ? s.pitch : s.pitch * 0.85);
-      setRhythmBadge(onBeat ? 'RESONANT' : 'OFF-BEAT (-2)', onBeat ? 'good' : 'warn');
+      setRhythmBadge(
+        onBeat ? `MATCH (+${moveCost}M)` : `MATCH (-1E, +${moveCost}M)`,
+        onBeat ? 'good' : 'warn'
+      );
       spawnSparks(s.x, 425, onBeat ? '#fbbf24' : s.color, onBeat ? 14 : 6);
     }
 
     renderSequenceTrack();
     updateTelemetry();
 
-    if (movesLeft <= 0 && !unlocked) {
+    if ((movesLeft <= 0 || energyLeft <= 0) && !unlocked) {
       // Brief grace period for the current pulse to finish aligning
       setTimeout(() => {
         if (!unlocked && !failed) {
           failed = true;
           clearSequencerTimers();
           window.soundEngine.playError();
+          failStats.textContent =
+            energyLeft <= 0
+              ? 'Your quartz energy cell is depleted before unlocking the mechanism.'
+              : 'You ran out of quartz moves before completing the sequence.';
           failModal.classList.remove('hidden');
         }
       }, 450);
