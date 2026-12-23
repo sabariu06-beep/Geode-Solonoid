@@ -498,17 +498,21 @@
     if (!unlocked && solenoids.length > 0 && solenoids.every((s) => s.aligned || s.latched)) {
       unlocked = true;
       solvedLevels.add(lvl.id);
+      score += 300;
       updateLockStatus();
       renderLevelNav();
       window.soundEngine.playUnlock();
-      solenoids.forEach((s) => spawnSparks(s.x, lvl.shearY, '#34d399', 22));
+      solenoids.forEach((s) => {
+        spawnShockwave(s.x, lvl.shearY, '#34d399');
+        spawnSparks(s.x, lvl.shearY, '#34d399', 24);
+      });
 
       setTimeout(() => {
         unlockTitle.textContent = `${lvl.name} Unlocked`;
-        unlockStats.textContent = `Mechanism opened in ${pulsesFired} pulse${pulsesFired === 1 ? '' : 's'}.`;
+        unlockStats.textContent = `Opened in ${pulsesFired} pulse${pulsesFired === 1 ? '' : 's'} • Score: ${score}`;
         btnNext.style.display = currentLevelIdx < window.LEVELS.length - 1 ? 'inline-block' : 'none';
         unlockModal.classList.remove('hidden');
-      }, 650);
+      }, 750);
     }
 
     // Update particles
@@ -1089,6 +1093,40 @@
     vig.addColorStop(1, 'rgba(4, 3, 10, 0.55)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Radiant Victory Sequence: Chamber illumination bloom & celebration banner
+    if (unlocked) {
+      const bloom = ctx.createRadialGradient(
+        canvas.width / 2,
+        160,
+        20,
+        canvas.width / 2,
+        220,
+        520
+      );
+      const bAlpha = Math.min(0.42, boltOffset * 0.42);
+      bloom.addColorStop(0, `rgba(52, 211, 153, ${bAlpha})`);
+      bloom.addColorStop(0.5, `rgba(56, 189, 248, ${bAlpha * 0.55})`);
+      bloom.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = bloom;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+
+      if (Math.random() < 0.25) {
+        spawnSparks(180 + Math.random() * 540, 120 + Math.random() * 80, '#34d399', 1);
+      }
+
+      ctx.save();
+      ctx.shadowColor = '#34d399';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ecfdf5';
+      ctx.font = 'bold 26px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('◆ CHAMBER ILLUMINATED — UNLOCKED ◆', canvas.width / 2, 156);
+      ctx.restore();
+    }
 
     // Futuristic translucent top HUD bar inside canvas
     ctx.save();
