@@ -446,3 +446,21 @@ kbd {
 .fail-badge {
   color: var(--danger);
 }
+
+.node-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.node-btn {
+  font-size: 0.78rem;
+  padding: 8px 10px;
+}
+
+.node-btn.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--quartz-cyan);
+  color: var(--quartz-cyan);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}

@@ -26,6 +26,9 @@
   const failModal = document.getElementById('fail-modal');
   const failStats = document.getElementById('fail-stats');
   const btnRetry = document.getElementById('btn-retry');
+  const btnNodeA = document.getElementById('btn-node-a');
+  const btnNodeB = document.getElementById('btn-node-b');
+  const btnPulseNode = document.getElementById('btn-pulse-node');
 
   let currentLevelIdx = 0;
   let solvedLevels = new Set();
@@ -36,6 +39,7 @@
   let movesLeft = 0;
   let energyLeft = 0;
   let sequenceIndex = 0;
+  let activeNode = 0; // 0 = Node A (odd/first), 1 = Node B (even/second)
   let beatPhase = 0; // 0..1 sweeping beat oscillator
   let beatDir = 1;
   let failed = false;
@@ -57,6 +61,8 @@
     movesLeft = lvl.moveBudget;
     energyLeft = lvl.energyBudget;
     sequenceIndex = 0;
+    activeNode = 0;
+    updateNodeButtons();
     beatPhase = 0;
     beatDir = 1;
     particles = [];
@@ -82,6 +88,22 @@
     renderSequenceTrack();
     renderSequencer();
     updateTelemetry();
+  }
+
+  function setActiveNode(nodeIdx) {
+    activeNode = nodeIdx === 1 && solenoids.length > 1 ? 1 : 0;
+    updateNodeButtons();
+  }
+
+  function updateNodeButtons() {
+    if (!btnNodeA || !btnNodeB) return;
+    btnNodeA.classList.toggle('active', activeNode === 0);
+    btnNodeB.classList.toggle('active', activeNode === 1);
+    btnNodeB.disabled = solenoids.length < 2;
+  }
+
+  function pulseActiveNode() {
+    pulseSolenoid(activeNode);
   }
 
   function setRhythmBadge(text, variant) {
@@ -666,7 +688,14 @@
     if (e.target.tagName === 'INPUT') return;
     if (e.key >= '1' && e.key <= '4') {
       const idx = Number(e.key) - 1;
+      if (idx === 0 || idx === 1) setActiveNode(idx);
       pulseSolenoid(idx);
+    } else if (e.key === 'Tab' || e.key.toLowerCase() === 'q' || e.key.toLowerCase() === 'e') {
+      e.preventDefault();
+      setActiveNode(activeNode === 0 ? 1 : 0);
+    } else if (e.key.toLowerCase() === 'f' || e.key === 'Enter') {
+      e.preventDefault();
+      pulseActiveNode();
     } else if (e.code === 'Space') {
       e.preventDefault();
       fireSequence();
@@ -674,6 +703,10 @@
       loadLevel(currentLevelIdx);
     }
   });
+
+  btnNodeA.addEventListener('click', () => setActiveNode(0));
+  btnNodeB.addEventListener('click', () => setActiveNode(1));
+  btnPulseNode.addEventListener('click', pulseActiveNode);
 
   btnFireSeq.addEventListener('click', fireSequence);
   btnReset.addEventListener('click', () => loadLevel(currentLevelIdx));
